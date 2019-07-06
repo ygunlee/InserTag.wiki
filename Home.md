@@ -10,22 +10,29 @@
 
  ### (3) Genotyping step 
 
-## External installations
-- BLAT 
-- Samtools
-- Bedtools
--Velvet
--VCFtools
+## Installation 
+ InserTag is written in Perl and consists of number of scripts, requiring BioPerl modules, external tools, or InserTag modules. To install and run InserTag completely, one needs to download all the files and they should be available to script files. 
 
-## BioPerl modules
-- use lib “$ENV{HOME}/insertag”
-- Pod::Usage
-- Geopt::Long
-- Bio::DB::Sam
-- Bio::Seq
-- Bio::SeqIO
-- Time::Piece
+ ### (1) Install external dependencies 
+  #### (1)-1 BLAT
+  #### (1)-2 Samtools
+  #### (1)-3 Bedtools 
+  #### (1)-4 Velvet 
+  #### (1)-5 VCFtools 
 
-## External files 
-- Reference sequences
-- Tracing sequences 
+ ### (2) Install InserTag moudles 
+  #### (2)-1 BLAT.pm
+  #### (2)-2 TOOLS.pm
+  #### (2)-3 INSERTAG.pm 
+
+ ### (3) Install Perl/BioPerl modules 
+  #### (3)-1 Pod::Usage
+  #### (3)-2 Getopt::Long
+  #### (3)-3 Time::Piece
+  #### (3)-4 Bio::Seq
+  #### (3)-5 Bio::SeqIO
+  #### (3)-6 Bio::DB::Sam 
+
+ ### (4) External files 
+  #### (4)-1 Reference sequences 
+  #### (4)-2 Tracing sequences 
