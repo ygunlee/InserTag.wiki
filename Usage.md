@@ -2,17 +2,17 @@
 * BAM formatted files of paired-end reads sequencing 
 
 ### [1] Sort BAM by the name of reads
-* Most of BAM-formatted files are sorted by the genomic coordinates, including the 1000 genomes project. To efficiently run local de novo assembly in following steps, InserTag requires BAM files which are sorted by the name of the reads. We recommend to use name sorting function of Samtools. If users have name-sorted BAM files, this step could be skipped. 
+Most of BAM-formatted files are sorted by the genomic coordinates, including the 1000 genomes project. To efficiently run local de novo assembly in following steps, InserTag requires BAM files which are sorted by the name of the reads. We recommend to use name sorting function of Samtools. If users have name-sorted BAM files, this step could be skipped. 
 * Run: samtools sort [input.bam] > [output.bam] 
 > `samtools sort sample.bam > sample.bam.namesorted`
 
 ### [2] Convert name-sorted BAM to OABED
-* Paired-end reads (PERs) could be anchored to the reference genome and existence of overhang reads within certain distance from the anchoring reads are guaranteed, regardless of mapping status of the overhang reads. To efficiently manipulate mapping information of PERs, we benchmarked BED format and generated one-end anchored BED (OABED) format. In OABED, mapping information of anchored reads are followed by those of overhang reads. Discordant or soft-clipped PERs are first extracted and converted to OABED. 
+Paired-end reads (PERs) could be anchored to the reference genome and existence of overhang reads within certain distance from the anchoring reads are guaranteed, regardless of mapping status of the overhang reads. To efficiently manipulate mapping information of PERs, we benchmarked BED format and generated one-end anchored BED (OABED) format. In OABED, mapping information of anchored reads are followed by those of overhang reads. Discordant or soft-clipped PERs are first extracted and converted to OABED. 
 * Run: bamToOabed -b [name-sorted BAM] -m [length of unmapped portion of soft-clipping] -d [range threshold for discordancy] -q [minimum quality score of anchored reads] 
 > `bamToOabed -b sample.bam.namesorted -m 30 -d 1000 -q 10 > sample.oabed`
 
 ### [3] Preprocess of OABED
-* As InserTag only uses primary assembly of the reference genome, chromosome 1~22, X, and Y are the target chromosome. After filtering out those PERs anchored to mitochondria or other assemblies, OABED is divided into two OABED files by the strand of anchored reads. Then OABEDs are sorted by the genomic locations of the anchored reads for clustering. 
+As InserTag only uses primary assembly of the reference genome, chromosome 1~22, X, and Y are the target chromosome. After filtering out those PERs anchored to mitochondria or other assemblies, OABED is divided into two OABED files by the strand of anchored reads. Then OABEDs are sorted by the genomic locations of the anchored reads for clustering. 
 * Run: checkBed [input.oabed] > [output.oabed.checked] 
 > `checkBed sample.oabed > sample.oabed.checked`
 * Run: divideStrand [input.oabed] => generate output.oabed.p / output.oabed.n 
@@ -25,32 +25,32 @@
 > `removeSoft.sh sample.sort.oabed.p` 
 
 ### [4] Cluster OABED by the anchored reads
-* OABED is clustered by the genomic coordinates of the anchored reads of PERs. Distance of each reads could be set for clustering. For the analysis, we combined all reads overlapping each other into a cluster. 
+OABED is clustered by the genomic coordinates of the anchored reads of PERs. Distance of each reads could be set for clustering. For the analysis, we combined all reads overlapping each other into a cluster. 
 * Run: clusterBed -d [distance of the reads] -i [input oabed] > [output.oabed.cluster] 
 > `clusterBed -d 0 -i sample.oabed.p.sorted > smaple.p.clust`
 
 ### [5] Local de-novo assembly of the OABED
-* InserTag uses Velvet for the local de novo assembly of clustered OABED and Velvet requires parameter of k-mer for the assembly. In addition, InserTag requires threshold parameters of the resultant assembled contigs, such as length of contigs and number of supporting reads.
+InserTag uses Velvet for the local de novo assembly of clustered OABED and Velvet requires parameter of k-mer for the assembly. In addition, InserTag requires threshold parameters of the resultant assembled contigs, such as length of contigs and number of supporting reads.
 * Run: localAssembly2 -i [input.oabed] -k [k-mer of assembly] -l [minimum length of assembled contigs] -s [minimum number of supporting reads] -p [prefix of output file] 
 > `localAssembly2 -i sample.p.clust -k 21 -l 100 -s 3 -p sample.p`
 
 ### [6] Collect properly assembled contigs
-* There is a possibility of erroneous contigs of de noveo assembly due to low-complex sequences. To filter out those contigs, we make use of the status of each read in the contigs, including strands and locations. For this purpose, we extract the information from _AFG_ file of Velvet. In this step, reference masking of contigs could be conducted using CIGAR code of each reads. 
+There is a possibility of erroneous contigs of de noveo assembly due to low-complex sequences. To filter out those contigs, we make use of the status of each read in the contigs, including strands and locations. For this purpose, we extract the information from _AFG_ file of Velvet. In this step, reference masking of contigs could be conducted using CIGAR code of each reads. 
 * Run: properAssembly -q [minimum average mapping quality] -l [minimum length of contig] -s [minimum number of supporting reads] --masked [only calling for masked contig] --direction [only calling for contig with proper direction of the reads] -p [prefix] -i [input assembly]
 > `properAssembly -q 10 -l 100 -s 5 --direction --masked  -i sample.p.assembly > sample.p.call`
 
 ### [7] Local reference masking of the contigs
-* Input of local reference masking step is the assembled contigs masked with CIGAR code of the reads. In most cases, CIGAR code masking is not sufficient to pinpoint the breakpoint, so we re-masked the contig using local reference sequences. 
+Input of local reference masking step is the assembled contigs masked with CIGAR code of the reads. In most cases, CIGAR code masking is not sufficient to pinpoint the breakpoint, so we re-masked the contig using local reference sequences. 
 * Run: localMask2 -e [extension size on local reference] -m [minimum length of unmasked contigs after local masking] -i [input assembled contigs] -r [reference genome sequences] -t [prefix for temporary files] 
 > `localMask2 -i sample.p.call -r hg19.fa -t sample.p.temp -e 100 -m 50 > sample.p.local`
 
 ### [8] Insertion-tags in VCF format
-* After local-masking, we have two masked contigs, which were generated by CIGAR code (in step 6) and by local reference sequences (in step 7). Each masking generates breakpoints and agreement between these breakpoints were used to filter out ambiguous contigs. So we used certain distance threshold to finally select the contigs and convert them to VCF file. Now, those contigs that are passed this step and converted into VCF are called as _**insertion-tag**_.
+After local-masking, we have two masked contigs, which were generated by CIGAR code (in step 6) and by local reference sequences (in step 7). Each masking generates breakpoints and agreement between these breakpoints were used to filter out ambiguous contigs. So we used certain distance threshold to finally select the contigs and convert them to VCF file. Now, those contigs that are passed this step and converted into VCF are called as _**insertion-tag**_.
 * Run: callVCF  -i [input file] -o [output vcf file] -d [maximum distance between two breakpoints] -s [sample id]
 > `callVCF -i sample.p.local -o sample.p.vcf -d 90 -s sample`
 
 ### [9] Paring insertion-tags
-* Insertion-tags (in VCF format) are divided by the strands of anchored reads. To pair insertion-tags that are located head-to-head in opposite strand, we concatenate and sorted VCF files, then pair those are within certain distances. 
+Insertion-tags (in VCF format) are divided by the strands of anchored reads. To pair insertion-tags that are located head-to-head in opposite strand, we concatenate and sorted VCF files, then pair those are within certain distances. 
 * Run: vcf-concat [positive strand vcf] [negative strand vcf] | vcf-sort > [output vcf]
 > `vcf-concat sample.p.vcf sample.n.vcf | vcf-sort > sample.comb.sort.vcf`
 * Run: collapseVCF -i [combined vcf file] -po [paired insertion-tags] -so [unpaired single insertion-tags] 
