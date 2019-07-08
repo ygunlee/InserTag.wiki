@@ -10,10 +10,8 @@
 
  ### (2) Install InserTag modules
   These in-house modules are included in the InserTag pakage. 
-  User should correct the location for the folders of these modules in each script. 
-  From `use lib “$ENV{HOME}/insertag”` 
-  To `use lib “your_location_of_insertag_package”`
- Scripts requiring corrections: bamToOabed, callVCF, collapseVCF, localAssembly2, localMask, properAssembly 
+  User should correct the location for the folders of these modules in each script from `use lib “$ENV{HOME}/insertag”` to `use lib “your_location_of_insertag_package”`
+ * Scripts requiring corrections: bamToOabed, callVCF, collapseVCF, localAssembly2, localMask, properAssembly 
   #### (2)-1 BLAT.pm 
   #### (2)-2 TOOLS.pm 
   #### (2)-3 INSERTAG.pm 
